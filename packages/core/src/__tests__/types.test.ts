@@ -10,6 +10,7 @@ import {
   DataflowClassification,
 } from '../types.js';
 import {
+  ServerConfigSchema,
   NodeTypeSchema,
   EdgeTypeSchema,
   CapabilitySchema,
@@ -202,4 +203,35 @@ describe('EdgeTypeSchema', () => {
     expect(EdgeTypeSchema.parse('observed_call')).toBe('observed_call');
     expect(EdgeTypeSchema.parse('tested_path')).toBe('tested_path');
   });
+});
+
+describe('Zod 4 record compatibility', () => {
+  it('retains heterogeneous nested MCP input schema values', () => {
+    const inputSchema = {
+      type: 'object',
+      required: ['path'],
+      properties: { path: { type: 'string' } },
+    };
+    expect(McpToolSchema.parse({ name: 'read', inputSchema }).inputSchema).toEqual(inputSchema);
+  });
+
+  it('retains literal string environment values and rejects non-strings', () => {
+    const config = { id: 'local', name: 'local', transport: 'stdio', command: 'node' };
+    expect(ServerConfigSchema.parse({ ...config, env: { EXAMPLE: 'synthetic' } }).env).toEqual({
+      EXAMPLE: 'synthetic',
+    });
+    expect(ServerConfigSchema.safeParse({ ...config, env: { EXAMPLE: 123 } }).success).toBe(false);
+  });
+});
+
+it('rejects own prototype keys before Zod strips them from environment records', () => {
+  const config = { id: 'local', name: 'local', transport: 'stdio', command: 'node' };
+  for (const field of ['env', 'envRefs']) {
+    const result = ServerConfigSchema.safeParse({
+      ...config,
+      [field]: { ['__proto__']: 'synthetic-private-value' },
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.error.message).not.toContain('synthetic-private-value');
+  }
 });

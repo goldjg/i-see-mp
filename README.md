@@ -126,8 +126,9 @@ A **lethal trifecta** is a complete source→context→sink path:
 
 ## Prerequisites
 
-- Node.js `>=20`
-- pnpm `>=9`
+- Node.js 24 LTS (`>=24.15.0 <25`; CI uses 24.24.0)
+- pnpm `11.25.0` (pinned in `package.json`)
+- Python 3 and a C/C++ build toolchain if a native SQLite prebuild is unavailable
 - Docker (for the dv-mcp e2e demo and the Docker workflow)
 
 ## Quickstart
@@ -139,8 +140,8 @@ The recommended path for new users is to start with a local demo fixture — no 
 git clone https://github.com/goldjg/i-see-mp.git
 cd i-see-mp
 corepack enable
-corepack prepare pnpm@latest --activate
-pnpm install
+corepack prepare pnpm@11.25.0 --activate
+pnpm install --frozen-lockfile
 
 # 2) Build everything
 pnpm build
@@ -896,7 +897,7 @@ Primary tables:
 ## Development
 
 ```sh
-pnpm install
+pnpm install --frozen-lockfile
 pnpm lint
 pnpm typecheck
 pnpm build
