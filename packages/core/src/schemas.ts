@@ -21,86 +21,48 @@ import {
   EvidenceType,
 } from './types.js';
 
-export const NodeTypeSchema = z.enum(Object.values(NodeType) as [string, ...string[]]) as z.ZodEnum<
-  [NodeType, ...NodeType[]]
->;
+export const NodeTypeSchema = z.enum(NodeType);
 
-export const EdgeTypeSchema = z.enum(Object.values(EdgeType) as [string, ...string[]]) as z.ZodEnum<
-  [EdgeType, ...EdgeType[]]
->;
+export const EdgeTypeSchema = z.enum(EdgeType);
 
-export const CapabilitySchema = z.enum(
-  Object.values(Capability) as [string, ...string[]],
-) as z.ZodEnum<[Capability, ...Capability[]]>;
+export const CapabilitySchema = z.enum(Capability);
 
-export const RiskCategorySchema = z.enum(
-  Object.values(RiskCategory) as [string, ...string[]],
-) as z.ZodEnum<[RiskCategory, ...RiskCategory[]]>;
+export const RiskCategorySchema = z.enum(RiskCategory);
 
-export const TrustBoundarySchema = z.enum(
-  Object.values(TrustBoundary) as [string, ...string[]],
-) as z.ZodEnum<[TrustBoundary, ...TrustBoundary[]]>;
+export const TrustBoundarySchema = z.enum(TrustBoundary);
 
-export const ConfidenceSchema = z.enum(
-  Object.values(Confidence) as [string, ...string[]],
-) as z.ZodEnum<[Confidence, ...Confidence[]]>;
+export const ConfidenceSchema = z.enum(Confidence);
 
-export const PathStatusSchema = z.enum(
-  Object.values(PathStatus) as [string, ...string[]],
-) as z.ZodEnum<[PathStatus, ...PathStatus[]]>;
+export const PathStatusSchema = z.enum(PathStatus);
 
-export const ValidationModeSchema = z.enum(
-  Object.values(ValidationMode) as [string, ...string[]],
-) as z.ZodEnum<[ValidationMode, ...ValidationMode[]]>;
+export const ValidationModeSchema = z.enum(ValidationMode);
 
-export const TestProfileSchema = z.enum(
-  Object.values(TestProfile) as [string, ...string[]],
-) as z.ZodEnum<[TestProfile, ...TestProfile[]]>;
+export const TestProfileSchema = z.enum(TestProfile);
 
-export const TestStatusSchema = z.enum(
-  Object.values(TestStatus) as [string, ...string[]],
-) as z.ZodEnum<[TestStatus, ...TestStatus[]]>;
+export const TestStatusSchema = z.enum(TestStatus);
 
-export const TestOutcomeSchema = z.enum(
-  Object.values(TestOutcome) as [string, ...string[]],
-) as z.ZodEnum<[TestOutcome, ...TestOutcome[]]>;
+export const TestOutcomeSchema = z.enum(TestOutcome);
 
-export const TrifectaStageSchema = z.enum(
-  Object.values(TrifectaStage) as [string, ...string[]],
-) as z.ZodEnum<[TrifectaStage, ...TrifectaStage[]]>;
+export const TrifectaStageSchema = z.enum(TrifectaStage);
 
-export const LethalTrifectaStatusSchema = z.enum(
-  Object.values(LethalTrifectaStatus) as [string, ...string[]],
-) as z.ZodEnum<[LethalTrifectaStatus, ...LethalTrifectaStatus[]]>;
+export const LethalTrifectaStatusSchema = z.enum(LethalTrifectaStatus);
 
-export const ContentOriginSchema = z.enum(
-  Object.values(ContentOrigin) as [string, ...string[]],
-) as z.ZodEnum<[ContentOrigin, ...ContentOrigin[]]>;
+export const ContentOriginSchema = z.enum(ContentOrigin);
 
-export const SourceRoleSchema = z.enum(
-  Object.values(SourceRole) as [string, ...string[]],
-) as z.ZodEnum<[SourceRole, ...SourceRole[]]>;
+export const SourceRoleSchema = z.enum(SourceRole);
 
-export const DataflowClassificationSchema = z.enum(
-  Object.values(DataflowClassification) as [string, ...string[]],
-) as z.ZodEnum<[DataflowClassification, ...DataflowClassification[]]>;
+export const DataflowClassificationSchema = z.enum(DataflowClassification);
 
-export const InjectionSurfaceSchema = z.enum(
-  Object.values(InjectionSurface) as [string, ...string[]],
-) as z.ZodEnum<[InjectionSurface, ...InjectionSurface[]]>;
+export const InjectionSurfaceSchema = z.enum(InjectionSurface);
 
-export const InstructionPayloadEncodingSchema = z.enum(
-  Object.values(InstructionPayloadEncoding) as [string, ...string[]],
-) as z.ZodEnum<[InstructionPayloadEncoding, ...InstructionPayloadEncoding[]]>;
+export const InstructionPayloadEncodingSchema = z.enum(InstructionPayloadEncoding);
 
-export const EvidenceTypeSchema = z.enum(
-  Object.values(EvidenceType) as [string, ...string[]],
-) as z.ZodEnum<[EvidenceType, ...EvidenceType[]]>;
+export const EvidenceTypeSchema = z.enum(EvidenceType);
 
 export const McpToolSchema = z.object({
   name: z.string(),
   description: z.string().optional(),
-  inputSchema: z.record(z.unknown()).optional(),
+  inputSchema: z.record(z.string(), z.unknown()).optional(),
 });
 export type McpTool = z.infer<typeof McpToolSchema>;
 
@@ -138,14 +100,29 @@ const EnvironmentNameSchema = z
   .string()
   .regex(/^[A-Za-z_][A-Za-z0-9_]*$/)
   .refine((name) => name !== '__proto__');
+// Zod 4 deliberately drops own __proto__ record keys during parsing. Reject
+// them before parsing so a malformed environment fails closed rather than
+// being silently rewritten. Do not include the supplied key or value in errors.
+function rejectPrototypeKey(value: unknown, context: z.RefinementCtx): unknown {
+  if (value !== null && typeof value === 'object' && Object.hasOwn(value, '__proto__')) {
+    context.addIssue({ code: 'custom', message: 'Invalid environment name' });
+  }
+  return value;
+}
+
 export const StdioEnvConfigSchema = z.object({
   env: z
-    .record(
-      EnvironmentNameSchema,
-      z.string().refine((value) => !value.includes('\0')),
+    .preprocess(
+      rejectPrototypeKey,
+      z.record(
+        EnvironmentNameSchema,
+        z.string().refine((value) => !value.includes('\0')),
+      ),
     )
     .optional(),
-  envRefs: z.record(EnvironmentNameSchema, EnvironmentNameSchema).optional(),
+  envRefs: z
+    .preprocess(rejectPrototypeKey, z.record(EnvironmentNameSchema, EnvironmentNameSchema))
+    .optional(),
 });
 
 export const ServerConfigSchema = z
@@ -155,7 +132,7 @@ export const ServerConfigSchema = z
     url: z.string().optional(),
     command: z.string().optional(),
     args: z.array(z.string()).optional(),
-    env: z.record(z.string()).optional(),
+    env: z.preprocess(rejectPrototypeKey, z.record(z.string(), z.string())).optional(),
     envRefs: StdioEnvConfigSchema.shape.envRefs,
     auth: RemoteAuthSchema.optional(),
     transport: z.enum(['stdio', 'http', 'sse']),
@@ -178,7 +155,7 @@ export const GraphNodeSchema = z.object({
   capabilities: z.array(CapabilitySchema).default([]),
   riskScore: z.number().min(0).max(100).default(0),
   trustBoundary: TrustBoundarySchema.optional(),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
 export type GraphNode = z.infer<typeof GraphNodeSchema>;
 
@@ -187,7 +164,7 @@ export const GraphEdgeSchema = z.object({
   source: z.string(),
   target: z.string(),
   type: EdgeTypeSchema,
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
 export type GraphEdge = z.infer<typeof GraphEdgeSchema>;
 
@@ -257,7 +234,7 @@ export const ToolCallSchema = z.object({
   toolId: z.string().optional(),
   toolName: z.string(),
   serverId: z.string().optional(),
-  input: z.record(z.unknown()),
+  input: z.record(z.string(), z.unknown()),
   output: z.unknown(),
   error: z.string().optional(),
   durationMs: z.number().optional(),
@@ -312,9 +289,9 @@ export const EvidenceSchema = z.object({
   evidenceType: EvidenceTypeSchema.optional(),
   stepIndex: z.number().optional(),
   toolName: z.string().optional(),
-  redactedInput: z.record(z.unknown()).optional(),
+  redactedInput: z.record(z.string(), z.unknown()).optional(),
   redactedOutput: z.unknown().optional(),
-  content: z.record(z.unknown()),
+  content: z.record(z.string(), z.unknown()),
   createdAt: z.string(),
 });
 export type Evidence = z.infer<typeof EvidenceSchema>;

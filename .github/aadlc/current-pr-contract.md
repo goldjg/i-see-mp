@@ -2,63 +2,66 @@
 
 # Current PR Contract
 
-This contract constrains implementation scope for the active PR. Update
-it when scope is explicitly amended. If a requested action falls outside
-approved scope, stop and escalate before proceeding.
-
 ## Goal
 
-Review the complete resolved dependency graph, remediate confirmed findings with
-compatible updates, and configure maintainable Dependabot monitoring.
-
-## Non-goals
-
-No SDK v2 migration, blanket major upgrades, sandbox claims, or production changes.
+Remediate the verified dependency vulnerabilities and incompatible tooling peers
+on the 2026-12-28 main baseline, and establish a repeatable CI validation gate.
 
 ## Approved scope
 
-User approved compatible SDK, Fastify, Vitest and transitive security updates;
-weekly workspace npm and Docker Dependabot monitoring; evidence, compatibility,
-rollback and deferred-major documentation; regression tests and independent review.
+Compatible Fastify, MCP SDK and transitive security updates; Vitest coverage
+and Vite plugin peer alignment; pinned supported Node/pnpm toolchain, frozen
+lockfile and aligned Docker build/runtime; read-only PR and main CI; evidence
+and documentation; minimal compatibility corrections for Zod 4 schemas and
+TypeScript 6 Node type resolution revealed by the clean install, preservation
+of fail-closed environment key validation, and Vite 8-compatible build chunking.
 
-## Forbidden scope
+## Non-goals
 
-Do not modify real credentials, GitHub settings, infrastructure, or unrelated existing work.
-Do not merge or publish packages.
+No SDK v2 migration, blanket major upgrades, unrelated runtime feature changes,
+production deployment, repository settings changes, publishing or merge.
 
-## Architectural constraints
+## Architectural and security constraints
 
-Preserve PRs #43 and #44 without weakening their runtime policies. Keep existing
-package-manager and lockfile conventions. No new direct runtime dependencies.
+Preserve PRs #43 and #44 without weakening runtime policies. No new direct
+runtime dependency. Resolve explicitly selected stdio references only at
+connection time; reference values override literal env entries. Fail closed
+with value-free errors for invalid names, NUL values, missing references and
+Windows case collisions. Never persist resolved values; redact configured
+values before inventory/evidence and diagnostics, and do not forward raw
+child stderr. This is environment hygiene, not OS isolation.
 
-## Security constraints
-
-Resolve only explicitly selected stdio references at connection time. Reference
-values override literal env entries. Fail closed with value-free errors for invalid
-names, NUL values, missing references, and Windows case collisions. Never persist
-resolved values. Redact configured values before inventory/evidence and diagnostics;
-do not forward raw child stderr. This is environment hygiene, not OS isolation.
+CI must use the pull_request event, a read-only contents token, no persisted
+checkout credentials, no user-controlled event interpolation and no secrets
+or deployment steps.
 
 ## Files expected to change
 
-Affected manifests and lockfile, Dependabot configuration, focused transport
-regressions, dependency-security evidence and this contract.
+Affected package manifests and shared lockfile, pnpm workspace configuration,
+shared TypeScript settings, core schemas and focused schema regression tests,
+web build configuration,
+Dockerfile, README, screenshot helper toolchain reference, minimal CI workflow,
+Dependabot workflow monitoring, dependency-security evidence and
+this contract.
 
 ## Tests / validation
 
-Frozen installation and lockfile consistency; synthetic local HTTP/SSE/stdio
-regressions, config/persistence/API coverage; pnpm test, pnpm typecheck, pnpm lint,
-pnpm build, formatting and Dependabot schema checks; independent security review.
+Frozen installation, audit before and after, typecheck, lint, tests including
+synthetic transport/config/persistence/API regressions and coverage, build,
+formatting of changed files, and diff review. Record unavailable checks
+explicitly; do not equate a registry audit with proof of application safety.
 
-## Stop conditions
+## Stop conditions / escalation
 
-Unexpected conflicting user changes, or a fix requiring unrelated infrastructure changes.
+Unexpected conflicting changes, substantial breaking runtime changes, a need
+to broaden credential trust, introduce direct runtime dependencies or modify
+repository settings/infrastructure. Report unresolved validation failures.
 
-## Escalation triggers
+## Rollback
 
-Any need to broaden credential trust, introduce substantial breaking changes,
-add direct runtime dependencies, or modify infrastructure or GitHub settings.
+Revert this PR as a unit to restore the previous manifests, lockfile, toolchain
+and CI configuration. Reverting also reintroduces the recorded vulnerabilities.
 
 ## Context reset notes
 
-Isolated worktree based on origin/main; preserve the original checkout's dirty work.
+Isolated checkout from main at 583127f; feature branch and draft PR only.

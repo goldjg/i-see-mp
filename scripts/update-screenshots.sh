@@ -5,7 +5,7 @@
 # Usage:
 #   bash scripts/update-screenshots.sh
 #
-# Requirements: Node.js >=20, pnpm >=9.
+# Requirements: Node.js 24 LTS (>=24.15.0), pnpm 11.25.0.
 # Playwright Chromium is installed in a temp directory and removed afterwards.
 # No Docker required; the dv-mcp fixture runs as a local stdio process.
 #
@@ -16,7 +16,7 @@ set -euo pipefail
 # Ensure pnpm is available via corepack
 if ! command -v pnpm &>/dev/null; then
   corepack enable
-  corepack prepare pnpm@latest --activate
+  corepack prepare pnpm@11.25.0 --activate
 fi
 
 PNPM="${PNPM:-pnpm}"

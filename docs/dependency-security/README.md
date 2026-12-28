@@ -1,5 +1,7 @@
 # Dependency security review
 
+Subsequent review: [28 December 2026](2026-12-28.md).
+
 Evidence captured 2026-10-26 against `origin/main` at `8b831cb`, including the
 merged credential-isolation fixes in [PR #43](https://github.com/goldjg/i-see-mp/pull/43)
 and [PR #44](https://github.com/goldjg/i-see-mp/pull/44). This is **partial
